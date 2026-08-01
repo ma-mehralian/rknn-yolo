@@ -41,8 +41,6 @@ int main(int argc, char **argv)
         for (auto d : dets)
             rectangle(frame, d.box, CV_RGB(255, 0, 0), 2);
         writer.write(frame);
-        if (i++ == 300)
-            break;
     }
     writer.release();
     printf("------ average: %dms (%0.1fFPS) -----\n", int(sum / i), 1000.0 / (sum / i));
