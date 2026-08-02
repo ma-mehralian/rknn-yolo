@@ -48,19 +48,13 @@ public:
     Rknn(const std::string &model_path, uchar core_index = 0);
     ~Rknn();
 
-    /*!
-     * \brief Load the RKNN model and initialize resources.
-     */
+    //! Load the RKNN model and initialize resources.
     void Load();
 
-    /*!
-     * \brief Unload the RKNN model and release resources.
-     */
+    //! Unload the RKNN model and release resources.
     void Unload();
 
-    /*!
-     * \brief Print model network information
-     */
+    //! Print model network information
     void Print();
 
     /*!
@@ -81,7 +75,7 @@ private:
     //! rknn api data
     RknnApi api_;
 
-    // Image to blob parameters
+    //! Image to blob parameters
     cv::dnn::Image2BlobParams i2b_params_;
 
     //! initialize IO params
