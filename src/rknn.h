@@ -51,6 +51,9 @@ public:
     //! Load the RKNN model and initialize resources.
     void Load();
 
+    //! check if RKNN model loaded or not.
+    bool IsLoaded() { return api_.rknn_ctx != 0; }
+
     //! Unload the RKNN model and release resources.
     void Unload();
 

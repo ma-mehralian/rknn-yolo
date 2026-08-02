@@ -12,7 +12,10 @@
 using namespace std;
 using namespace cv;
 
-Rknn::Rknn(const std::string &model_path, uchar core_index) : model_path_(model_path), core_index_(core_index) {}
+Rknn::Rknn(const std::string &model_path, uchar core_index) : model_path_(model_path), core_index_(core_index)
+{
+    api_.rknn_ctx = 0;
+}
 
 Rknn::~Rknn()
 {
@@ -192,6 +195,7 @@ void Rknn::Unload()
     int ret = rknn_destroy(api_.rknn_ctx);
     if (ret != RKNN_SUCC)
         throw runtime_error("Failed destroy rknn context! err_code=" + to_string(ret));
+    api_.rknn_ctx = 0;
     printf("RKNN unloaded successfully\n");
 }
 
@@ -270,6 +274,8 @@ void Rknn::NMSuppression(std::vector<Entity> &dets, float iou_threshold)
 
 std::vector<Entity> Rknn::Detect(const cv::Mat img, float conf_threshold)
 {
+    if (!IsLoaded())
+        Load();
 
     // pre-process
     cv::Mat input_blob;
