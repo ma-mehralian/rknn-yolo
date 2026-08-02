@@ -63,7 +63,7 @@ public:
      * \param conf_threshold score threshold
      * \return vector of detected entities
      */
-    std::vector<Entity> Detect(const cv::Mat img, float conf_threshold = 0.85);
+    std::vector<Entity> Detect(const cv::Mat img, float conf_threshold = 0.25);
 
 private:
     //! Model file path
