@@ -131,12 +131,12 @@ void Rknn::IoInit()
         ret = rknn_query(api_.rknn_ctx, RKNN_QUERY_OUTPUT_ATTR, &(api_.output_attrs[i]), sizeof(rknn_tensor_attr));
         if (ret != RKNN_SUCC)
             throw runtime_error("Failed to get input attributes! err_code=" + to_string(ret));
-        api_.is_quant = api_.output_attrs[i].qnt_type == RKNN_TENSOR_QNT_AFFINE_ASYMMETRIC && api_.output_attrs[i].type == RKNN_TENSOR_INT8;
+        is_quant = api_.output_attrs[i].qnt_type == RKNN_TENSOR_QNT_AFFINE_ASYMMETRIC && api_.output_attrs[i].type == RKNN_TENSOR_INT8;
         api_.outputs[i].index = i;
 #if 1
         api_.outputs[i].is_prealloc = 1; // outputs will allocated once
-        api_.outputs[i].want_float = !api_.is_quant;
-        api_.outputs[i].size = api_.is_quant ? api_.output_attrs[i].size : api_.output_attrs[i].size * 2;
+        api_.outputs[i].want_float = !is_quant;
+        api_.outputs[i].size = is_quant ? api_.output_attrs[i].size : api_.output_attrs[i].size * 2;
         api_.outputs[i].buf = malloc(api_.output_attrs[i].size);
 #else
         // Let RKNN allocate and convert INT8 -> FP32
@@ -145,6 +145,7 @@ void Rknn::IoInit()
         api_.outputs[i].buf = nullptr;
 #endif
     }
+    api_.is_quant = is_quant;
 
     //----- set blob params
     using namespace dnn;
