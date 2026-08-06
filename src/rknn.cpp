@@ -141,7 +141,7 @@ void Rknn::IoInit()
         api_.outputs[i].is_prealloc = 1; // outputs will allocated once
         api_.outputs[i].want_float = !is_quant;
         api_.outputs[i].size = is_quant ? api_.output_attrs[i].size : api_.output_attrs[i].size * 2;
-        api_.outputs[i].buf = malloc(api_.output_attrs[i].size);
+        api_.outputs[i].buf = malloc(api_.outputs[i].size);
 #endif
     }
     api_.is_quant = is_quant;
