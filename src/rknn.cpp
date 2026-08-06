@@ -12,6 +12,8 @@
 using namespace std;
 using namespace cv;
 
+#define USE_PREALLOC
+
 Rknn::Rknn(const std::string &model_path, uchar core_index) : model_path_(model_path), core_index_(core_index)
 {
     api_.rknn_ctx = 0;
@@ -123,7 +125,9 @@ void Rknn::IoInit()
 
     //----- get output arributes
     api_.output_attrs.resize(io_num.n_output);
+#ifdef USE_PREALLOC
     api_.outputs.resize(io_num.n_output);
+#endif
     bool is_quant = false;
     for (int i = 0; i < io_num.n_output; i++)
     {
@@ -132,17 +136,12 @@ void Rknn::IoInit()
         if (ret != RKNN_SUCC)
             throw runtime_error("Failed to get input attributes! err_code=" + to_string(ret));
         is_quant = api_.output_attrs[i].qnt_type == RKNN_TENSOR_QNT_AFFINE_ASYMMETRIC && api_.output_attrs[i].type == RKNN_TENSOR_INT8;
+#ifdef USE_PREALLOC
         api_.outputs[i].index = i;
-#if 1
         api_.outputs[i].is_prealloc = 1; // outputs will allocated once
         api_.outputs[i].want_float = !is_quant;
         api_.outputs[i].size = is_quant ? api_.output_attrs[i].size : api_.output_attrs[i].size * 2;
         api_.outputs[i].buf = malloc(api_.output_attrs[i].size);
-#else
-        // Let RKNN allocate and convert INT8 -> FP32
-        api_.outputs[i].is_prealloc = 0;
-        api_.outputs[i].want_float = 0;
-        api_.outputs[i].buf = nullptr;
 #endif
     }
     api_.is_quant = is_quant;
@@ -186,11 +185,12 @@ void Rknn::Unload()
     if (!api_.rknn_ctx)
         return;
 
+#ifdef USE_PREALLOC
     // release outputs
     for (auto &out : api_.outputs)
-        if (out.is_prealloc)
-            free(out.buf);
+        free(out.buf);
     rknn_outputs_release(api_.rknn_ctx, api_.outputs.size(), api_.outputs.data());
+#endif
 
     // destroy rknn context
     int ret = rknn_destroy(api_.rknn_ctx);
@@ -239,6 +239,16 @@ void Rknn::Inference(const cv::Mat blob, std::vector<cv::Mat> &outputs)
         throw runtime_error("Failed to run RKNN! err_code=" + to_string(ret));
 
     // get outputs
+#ifndef USE_PREALLOC
+    api_.outputs.resize(api_.output_attrs.size());
+    for (int i = 0; i < api_.outputs.size(); i++)
+    {
+        api_.outputs[i].index = i;
+        api_.outputs[i].want_float = !api_.is_quant;
+        api_.outputs[i].is_prealloc = 0;
+        api_.outputs[i].buf = NULL;
+    }
+#endif
     ret = rknn_outputs_get(api_.rknn_ctx, api_.outputs.size(), api_.outputs.data(), nullptr);
     if (ret != RKNN_SUCC)
         throw runtime_error("Failed to get outputs! err_code=" + to_string(ret));
@@ -304,6 +314,10 @@ std::vector<Entity> Rknn::Detect(const cv::Mat img, float conf_threshold)
         dets.push_back(e);
     }
 
+#ifndef USE_PREALLOC
+    rknn_outputs_release(api_.rknn_ctx, api_.outputs.size(), api_.outputs.data());
+    api_.outputs.clear();
+#endif
     NMSuppression(dets);
     return dets;
 }
