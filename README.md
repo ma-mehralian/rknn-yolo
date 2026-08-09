@@ -22,7 +22,7 @@ The project is designed for edge AI applications on Rockchip platforms, especial
 * Linux ARM64
 * CMake
 * C++ compiler
-* OpenCV
+* OpenCV >= 4.8.0
 * RKNN Runtime (`librknnrt.so` and `rknn_api.h`)
 
 ## Build

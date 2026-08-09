@@ -6,7 +6,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 # rknn api
 find_package(RknnAPI REQUIRED)
-find_package(OpenCV REQUIRED COMPONENTS core imgproc video highgui)
+find_package(OpenCV 4.8.0 REQUIRED COMPONENTS core imgproc video highgui)
 
 #rga
 set(RGA_PATH ${CMAKE_SOURCE_DIR}/include/3rdparty/rga/RK3588)
