@@ -218,10 +218,10 @@ void Rknn::Print()
         return dims_str;
     };
     for (auto &attr : api_.input_attrs)
-        printf("\t - I[%d]: %s %s (%s) - %s, %s\n", attr.index, attr.name,
+        printf("\t - In[%d]: %s %s (%s) - %s, %s\n", attr.index, attr.name,
                dim2str(attr).c_str(), get_type_string(attr.type), get_format_string(attr.fmt), get_qnt_type_string(attr.qnt_type));
     for (auto &attr : api_.output_attrs)
-        printf("\t - I[%d]: %s %s (%s) - %s, %s\n", attr.index, attr.name,
+        printf("\t - Out[%d]: %s %s (%s) - %s, %s\n", attr.index, attr.name,
                dim2str(attr).c_str(), get_type_string(attr.type), get_format_string(attr.fmt), get_qnt_type_string(attr.qnt_type));
 }
 
