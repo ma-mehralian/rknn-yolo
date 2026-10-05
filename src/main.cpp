@@ -22,7 +22,7 @@ int main(int argc, char **argv)
 
     using namespace cv;
     VideoCapture cap(input_video_path);
-    VideoWriter writer(output_video_path, cap.get(CAP_PROP_FOURCC),
+    VideoWriter writer(output_video_path, VideoWriter::fourcc('a', 'v', 'c', '1'),
                        cap.get(CAP_PROP_FPS), Size(cap.get(CAP_PROP_FRAME_WIDTH), cap.get(CAP_PROP_FRAME_HEIGHT)));
     Mat frame;
 
