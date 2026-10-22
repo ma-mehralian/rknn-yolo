@@ -13,6 +13,7 @@ using namespace std;
 using namespace cv;
 
 #define USE_PREALLOC
+// #define USE_PASS_THROUGH (IN PROGRESS!!!)
 
 Rknn::Rknn(const std::string &model_path, uchar core_index) : model_path_(model_path), core_index_(core_index)
 {
@@ -97,30 +98,37 @@ void Rknn::IoInit()
         ret = rknn_query(api_.rknn_ctx, RKNN_QUERY_INPUT_ATTR, &(api_.input_attrs[i]), sizeof(rknn_tensor_attr));
         if (ret != RKNN_SUCC)
             throw runtime_error("Failed to get input attributes! err_code=" + to_string(ret));
+
+        // NOTE: we assume there is only one input which is the image input!
+        switch (api_.input_attrs[i].fmt)
+        {
+        case RKNN_TENSOR_NCHW:
+            api_.model_channel = api_.input_attrs[0].dims[1];
+            api_.model_height = api_.input_attrs[0].dims[2];
+            api_.model_width = api_.input_attrs[0].dims[3];
+            break;
+
+        case RKNN_TENSOR_NHWC:
+            api_.model_height = api_.input_attrs[0].dims[1];
+            api_.model_width = api_.input_attrs[0].dims[2];
+            api_.model_channel = api_.input_attrs[0].dims[3];
+            break;
+
+        default:
+            throw runtime_error("Invalid input format! fmt=" + to_string(api_.input_attrs[0].fmt));
+        }
+
         api_.inputs[i].index = i;
-        api_.inputs[i].type = api_.input_attrs[i].type;
+#ifdef USE_PASS_THROUGH
+        api_.inputs[i].pass_through = 1;
         api_.inputs[i].size = api_.input_attrs[i].size;
-        api_.inputs[i].fmt = api_.input_attrs[i].fmt;
+#else
         api_.inputs[i].pass_through = 0;
+        api_.inputs[i].size = api_.model_height * api_.model_width * api_.model_channel;
         api_.inputs[i].buf = 0;
-    }
-    // NOTE: we assume there is only one input which is the image input!
-    switch (api_.input_attrs[0].fmt)
-    {
-    case RKNN_TENSOR_NCHW:
-        api_.model_channel = api_.input_attrs[0].dims[1];
-        api_.model_height = api_.input_attrs[0].dims[2];
-        api_.model_width = api_.input_attrs[0].dims[3];
-        break;
-
-    case RKNN_TENSOR_NHWC:
-        api_.model_height = api_.input_attrs[0].dims[1];
-        api_.model_width = api_.input_attrs[0].dims[2];
-        api_.model_channel = api_.input_attrs[0].dims[3];
-        break;
-
-    default:
-        throw runtime_error("Invalid input format! fmt=" + to_string(api_.input_attrs[0].fmt));
+        api_.inputs[i].type = RKNN_TENSOR_UINT8;
+        api_.inputs[i].fmt = api_.input_attrs[i].fmt;
+#endif
     }
 
     //----- get output arributes
@@ -150,8 +158,12 @@ void Rknn::IoInit()
     using namespace dnn;
     i2b_params_.paddingmode = ImagePaddingMode::DNN_PMODE_LETTERBOX;
     i2b_params_.swapRB = true;
+#ifdef USE_PASS_THROUGH
     i2b_params_.ddepth = api_.input_attrs[0].type == RKNN_TENSOR_INT8 ? CV_8U : CV_32F;
-    // i2b_params_.scalefactor = 1.0 / 255.0;
+    i2b_params_.scalefactor = 1.0 / 255.0;
+#else
+    i2b_params_.ddepth = CV_8U;
+#endif
     i2b_params_.size = Size(api_.model_width, api_.model_height);
     i2b_params_.borderValue = 114.0;
     switch (api_.input_attrs[0].fmt)
