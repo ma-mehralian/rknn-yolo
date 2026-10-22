@@ -289,6 +289,13 @@ void Rknn::NMSuppression(std::vector<Entity> &dets, float iou_threshold)
     {
         for (auto d2 = d1 + 1; d2 != dets.end();)
         {
+            // Ignores detections belonging to other classes.
+            if (d1->classId != d2->classId)
+            {
+                ++d2;
+                continue;
+            }
+
             intr = ((*d1).box & (*d2).box).area();
             unio = ((*d1).box | (*d2).box).area();
             iou = intr / unio;
