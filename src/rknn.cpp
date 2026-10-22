@@ -208,7 +208,12 @@ void Rknn::Print()
         return;
     }
 
-    printf("Network Info:\n");
+    rknn_mem_size mem_size;
+    auto ret = rknn_query(api_.rknn_ctx, RKNN_QUERY_MEM_SIZE, &mem_size, sizeof(mem_size));
+    if (ret != RKNN_SUCC)
+        throw runtime_error("Failed to get input attributes! err_code=" + to_string(ret));
+
+    printf("Network Info (%0.1fMB):\n", float(mem_size.total_weight_size) / (1024 * 1024));
     auto dim2str = [](_rknn_tensor_attr attr)
     {
         string dims_str = "[";
@@ -218,11 +223,11 @@ void Rknn::Print()
         return dims_str;
     };
     for (auto &attr : api_.input_attrs)
-        printf("\t - In[%d]: %s %s (%s) - %s, %s\n", attr.index, attr.name,
-               dim2str(attr).c_str(), get_type_string(attr.type), get_format_string(attr.fmt), get_qnt_type_string(attr.qnt_type));
+        printf("\t - In[%d]: (%s) %s %s - %s\n", attr.index, get_type_string(attr.type),
+               dim2str(attr).c_str(), attr.name, get_format_string(attr.fmt));
     for (auto &attr : api_.output_attrs)
-        printf("\t - Out[%d]: %s %s (%s) - %s, %s\n", attr.index, attr.name,
-               dim2str(attr).c_str(), get_type_string(attr.type), get_format_string(attr.fmt), get_qnt_type_string(attr.qnt_type));
+        printf("\t - Out[%d]: (%s) %s %s - %s\n", attr.index, get_type_string(attr.type),
+               dim2str(attr).c_str(), attr.name, api_.is_quant ? get_qnt_type_string(attr.qnt_type) : "");
 }
 
 void Rknn::Inference(const cv::Mat blob, std::vector<cv::Mat> &outputs)
