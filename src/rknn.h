@@ -24,6 +24,7 @@ struct RknnApi
     int model_width;
     int model_height;
     bool is_quant;
+    bool is_ultralytics;
 };
 
 struct Entity
@@ -67,6 +68,8 @@ public:
      * \return vector of detected entities
      */
     std::vector<Entity> Detect(const cv::Mat img, float conf_threshold = 0.25);
+
+    void decode(const cv::Mat img, std::vector<cv::Mat> &outputs, std::vector<Entity> &dets);
 
 private:
     //! Model file path

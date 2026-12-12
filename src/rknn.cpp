@@ -8,6 +8,7 @@
 #include <set>
 #include <iostream>
 #include "postprocess.h"
+#include "postprocess_ultralytics.h"
 
 using namespace std;
 using namespace cv;
@@ -175,6 +176,7 @@ void Rknn::IoInit()
         i2b_params_.datalayout = DataLayout::DNN_LAYOUT_NHWC;
         break;
     }
+    api_.is_ultralytics = (io_num.n_output == 6);
 }
 
 void Rknn::Load()
@@ -325,8 +327,12 @@ std::vector<Entity> Rknn::Detect(const cv::Mat img, float conf_threshold)
     std::vector<float> filterBoxes;
     std::vector<float> objProbs;
     std::vector<int> classId;
-    post_process(&api_, conf_threshold, filterBoxes, objProbs, classId);
-    
+
+    if (api_.is_ultralytics)
+        post_process_ultralytics(&api_, conf_threshold, filterBoxes, objProbs, classId);
+    else
+        post_process(&api_, conf_threshold, filterBoxes, objProbs, classId);
+
     // create detection entities
     for (int i = 0; i < classId.size(); i++)
     {

@@ -16,6 +16,8 @@ set(RGA_LIB ${RGA_PATH}/lib/Linux//${LIB_ARCH}/librga.so)
 add_executable(${PROJECT_NAME}
     src/postprocess.cc
     src/postprocess.h
+    src/postprocess_ultralytics.cc
+    src/postprocess_ultralytics.h
     src/rknn.h
     src/rknn.cpp
     src/main.cpp
