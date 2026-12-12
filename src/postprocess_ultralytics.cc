@@ -117,15 +117,11 @@ int process_i8(
     std::vector<int> &classId)
 {
     CV_Assert(api.output_attrs.size() == 6);
+    std::vector<std::string> outputs;;
+    for (auto &o : api.output_attrs)
+        outputs.push_back(o.name);
     YoloTail tail;
-    tail.load("tail_i8.onnx", {
-                               "/model.22/cv2.0/cv2.0.2/Conv_output_0",
-                               "/model.22/cv3.0/cv3.0.2/Conv_output_0",
-                               "/model.22/cv2.1/cv2.1.2/Conv_output_0",
-                               "/model.22/cv3.1/cv3.1.2/Conv_output_0",
-                               "/model.22/cv2.2/cv2.2.2/Conv_output_0",
-                               "/model.22/cv3.2/cv3.2.2/Conv_output_0",
-                           });
+    tail.load("yolo26n_i8_rk3588_tail.onnx", outputs);
 
     std::vector<cv::Mat> tailInputs;
     for (int i = 0; i < api.output_attrs.size(); ++i)
