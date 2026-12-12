@@ -315,6 +315,48 @@ void Rknn::NMSuppression(std::vector<Entity> &dets, float iou_threshold)
     }
 }
 
+std::vector<Entity> Rknn::decode(const cv::Mat net_output, cv::Size img_size, float threshold)
+{
+    std::vector<Entity> dets;
+    const auto *data = (const float *)net_output.data;
+    // Output layout: [1, 4 + num_classes, num_boxes].
+    auto num_classes = net_output.size[1] - 4;
+    auto num_boxes = net_output.size[2];
+
+    for (int i = 0; i < num_boxes; ++i)
+    {
+        int best_class = -1;
+        float best_score = 0.f;
+
+        // Output layout: [1, 4 + num_classes, num_boxes].
+        for (int c = 0; c < num_classes; ++c)
+        {
+            const auto score = data[(4 + c) * num_boxes + i];
+            if (score > best_score)
+            {
+                best_score = score;
+                best_class = c;
+            }
+        }
+
+        if (best_class < 0 || best_score < threshold)
+            continue;
+
+        const float cx = data[0 * num_boxes + i];
+        const float cy = data[1 * num_boxes + i];
+        const float w = data[2 * num_boxes + i];
+        const float h = data[3 * num_boxes + i];
+        cv::Rect r(cx-w/2, cy-h/2,w,h);
+        
+        Entity e;
+        e.box = i2b_params_.blobRectToImageRect(cv::Rect2f(cx - w * 0.5f, cy - h * 0.5f, w, h), img_size);
+        e.score = best_score;
+        e.classId = best_class;
+        dets.push_back(e);
+    }
+    return dets;
+}
+
 std::vector<Entity> Rknn::Detect(const cv::Mat img, float conf_threshold)
 {
     if (!IsLoaded())
@@ -334,8 +376,10 @@ std::vector<Entity> Rknn::Detect(const cv::Mat img, float conf_threshold)
     std::vector<float> objProbs;
     std::vector<int> classId;
 
-    if (api_.is_ultralytics)
-        post_process_ultralytics(&api_, conf_threshold, filterBoxes, objProbs, classId);
+    if (api_.is_ultralytics){
+        cv::Mat predictions = post_process_ultralytics(api_);
+        dets = decode(predictions, img.size(), conf_threshold);
+    }
     else
         post_process(&api_, conf_threshold, filterBoxes, objProbs, classId);
 

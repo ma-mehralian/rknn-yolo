@@ -61,7 +61,7 @@ private:
 
 struct RknnApi;
 
-int post_process_ultralytics(RknnApi *app_ctx, float conf_threshold, std::vector<float> &filterBoxes, std::vector<float> &objProbs, std::vector<int> &classId);
+cv::Mat post_process_ultralytics(RknnApi &app_ctx);
 
 
 #endif //_RKNN_POSTPROCESS_ULTRALYTICS_H_

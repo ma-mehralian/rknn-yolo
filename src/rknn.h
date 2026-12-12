@@ -69,7 +69,7 @@ public:
      */
     std::vector<Entity> Detect(const cv::Mat img, float conf_threshold = 0.25);
 
-    void decode(const cv::Mat img, std::vector<cv::Mat> &outputs, std::vector<Entity> &dets);
+    std::vector<Entity> decode(const cv::Mat net_output, cv::Size img_size, float threshold);
 
 private:
     //! Model file path
