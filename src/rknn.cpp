@@ -4,7 +4,6 @@
 #include <iterator>
 #include <rknn_api.h>
 #include <algorithm>
-#include <cmath>
 #include <set>
 #include <iostream>
 #include "postprocess.h"
@@ -90,6 +89,14 @@ void Rknn::IoInit()
     if (ret != RKNN_SUCC)
         throw runtime_error("Failed to get IO size! err_code=" + to_string(ret));
 
+    api_.is_ultralytics = (io_num.n_output == 1 || io_num.n_output == 6);
+    auto GetElementCount = [](_rknn_tensor_attr &attr){
+        size_t c = 1;
+        for(int i=0; i<attr.n_dims; i++)
+            c *= attr.dims[i];
+        return c;
+    };
+    
     //----- get input arributes
     api_.input_attrs.resize(io_num.n_input);
     api_.inputs.resize(io_num.n_input);
@@ -148,8 +155,8 @@ void Rknn::IoInit()
 #ifdef USE_PREALLOC
         api_.outputs[i].index = i;
         api_.outputs[i].is_prealloc = 1; // outputs will allocated once
-        api_.outputs[i].want_float = !is_quant;
-        api_.outputs[i].size = is_quant ? api_.output_attrs[i].size : api_.output_attrs[i].size * 2;
+        api_.outputs[i].want_float = api_.is_ultralytics ? true : !is_quant; // Ultralytics request float output for simplified post-processing
+        api_.outputs[i].size = api_.outputs[i].want_float ? GetElementCount(api_.output_attrs[i]) * 4 : api_.output_attrs[i].size; // 4 = sizeof(32f)
         api_.outputs[i].buf = malloc(api_.outputs[i].size);
 #endif
     }
@@ -176,7 +183,6 @@ void Rknn::IoInit()
         i2b_params_.datalayout = DataLayout::DNN_LAYOUT_NHWC;
         break;
     }
-    api_.is_ultralytics = (io_num.n_output == 6);
 }
 
 void Rknn::Load()
@@ -263,7 +269,7 @@ void Rknn::Inference(const cv::Mat blob, std::vector<cv::Mat> &outputs)
     for (int i = 0; i < api_.outputs.size(); i++)
     {
         api_.outputs[i].index = i;
-        api_.outputs[i].want_float = !api_.is_quant;
+        api_.outputs[i].want_float = api_.is_ultralytics ? true : !api_.is_quant; // Ultralytics request float output for simplified post-processing
         api_.outputs[i].is_prealloc = 0;
         api_.outputs[i].buf = NULL;
     }
