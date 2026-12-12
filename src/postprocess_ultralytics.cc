@@ -5,25 +5,22 @@
 cv::Mat process_i8(const RknnApi &api)
 {
     CV_Assert(api.output_attrs.size() == 6);
-    std::vector<std::string> outputs;;
-    for (auto &o : api.output_attrs)
-        outputs.push_back(o.name);
-    YoloTail tail;
-    tail.load("yolo26n_i8_rk3588_tail.onnx", outputs);
 
-    std::vector<cv::Mat> tailInputs;
+    auto net = cv::dnn::readNetFromONNX("yolo26n_i8_rk3588_tail.onnx");
+    net.setPreferableBackend(cv::dnn::DNN_BACKEND_OPENCV);
+    net.setPreferableTarget(cv::dnn::DNN_TARGET_CPU);
+
     for (int i = 0; i < api.output_attrs.size(); ++i)
     {
         const auto &attr = api.output_attrs[i];
         std::vector<int> shape;
-
         for (int d = 0; d < attr.n_dims; ++d)
             shape.push_back(static_cast<int>(attr.dims[d]));
 
-        cv::Mat tensor(static_cast<int>(shape.size()), shape.data(), CV_32F, api.outputs[i].buf);
-        tailInputs.push_back(tensor.clone());
+        cv::Mat tensor((int)attr.n_dims, shape.data(), CV_32F, api.outputs[i].buf);
+        net.setInput(tensor, attr.name);
     }
-    return tail.forward(tailInputs);
+    return net.forward();
 }
 
 cv::Mat process_fp32(const RknnApi &api)
@@ -49,5 +46,4 @@ cv::Mat post_process_ultralytics(RknnApi &app_ctx)
         return process_i8(app_ctx);
     else
         return process_fp32(app_ctx);
-
 }
